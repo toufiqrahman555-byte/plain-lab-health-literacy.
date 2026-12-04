@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlainLab — Patient Lab Literacy & Clinician Review</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="synthetic-banner">
+    <strong>SYNTHETIC DATA DEMO:</strong> All laboratory reports, patient aliases, and values are fictional. Educational explanation only — no diagnosis or treatment advice.
+  </div>
+
+  <header class="app-header">
+    <div class="header-title">
+      <h1>PlainLab</h1>
+      <p>Three-level health-literacy lab explainer with exact value preservation and clinician approval gating</p>
+    </div>
+
+    <div class="header-controls">
+      <label class="control-group">
+        <span>Synthetic Lab Report</span>
+        <select id="reportSelect"></select>
+      </label>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Reading Level Selector -->
+    <section class="level-selector" aria-label="Reading level selector">
+      <button class="level-card active" data-level="basic">
+        <div class="level-top">
+          <span class="level-name">Level 1: Basic</span>
+          <span class="status-pill" id="pill-basic">Pending Review</span>
+        </div>
+        <div class="level-sub">Target: Grade 5 or below • Short everyday words</div>
+      </button>
+
+      <button class="level-card" data-level="intermediate">
+        <div class="level-top">
+          <span class="level-name">Level 2: Intermediate</span>
+          <span class="status-pill" id="pill-intermediate">Pending Review</span>
+        </div>
+        <div class="level-sub">Target: Grades 6 – 8 • Clear plain language</div>
+      </button>
+
+      <button class="level-card" data-level="standard">
+        <div class="level-top">
+          <span class="level-name">Level 3: Standard</span>
+          <span class="status-pill" id="pill-standard">Pending Review</span>
+        </div>
+        <div class="level-sub">Target: Grades 9 – 12 • Detailed plain-clinical view</div>
+      </button>
+    </section>
+
+    <!-- Success Evaluation Metrics -->
+    <section class="kpi-grid" aria-label="Evaluation metrics">
+      <div class="kpi-card">
+        <div class="kpi-label">Readability Grade Reduction</div>
+        <div class="kpi-value" id="kpiGradeReduction">--</div>
+        <div class="kpi-detail" id="kpiGradeDetail">Baseline vs. selected level</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Exact Value &amp; Unit Preservation</div>
+        <div class="kpi-value" id="kpiPreservation">--</div>
+        <div class="kpi-detail" id="kpiPreservationDetail">Every number, unit, and range unchanged</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Non-Diagnostic Safety Guardrail</div>
+        <div class="kpi-value" id="kpiSafety">--</div>
+        <div class="kpi-detail" id="kpiSafetyDetail">Zero diagnosis or treatment advice</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">Patient Sharing Gate</div>
+        <div class="kpi-value" id="kpiShareGate">--</div>
+        <div class="kpi-detail" id="kpiShareDetail">Requires clinician sign-off</div>
+      </div>
+    </section>
+
+    <!-- Main Split Workspace -->
+    <section class="workspace-grid">
+      <!-- Left: Source Lab Report + Readability Chart -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="reportTitle">Synthetic Lab Report</h2>
+            <p class="muted" id="reportMeta"></p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="lab-table">
+            <thead>
+              <tr>
+                <th>Test</th>
+                <th>Value &amp; Unit</th>
+                <th>Reference</th>
+                <th>Flag</th>
+                <th>Audit</th>
+              </tr>
+            </thead>
+            <tbody id="labTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="baseline-box">
+          <div class="baseline-header">
+            <h3>Original Clinical Narrative Baseline</h3>
+            <span class="badge badge-neutral" id="baselineGradeBadge">FK Grade --</span>
+          </div>
+          <p id="baselineSummary"></p>
+        </div>
+
+        <div class="chart-box">
+          <h3>Readability Grade Comparison (Flesch-Kincaid Grade)</h3>
+          <div id="gradeBars" class="grade-bars"></div>
+        </div>
+      </div>
+
+      <!-- Right: Clinician Review & Patient Share Gate -->
+      <div class="panel">
+        <div class="tab-bar">
+          <button class="tab-btn active" id="tabReviewBtn">Clinician Review &amp; Edit</button>
+          <button class="tab-btn" id="tabPatientBtn">Patient Share View</button>
+        </div>
+
+        <!-- Clinician Review Pane -->
+        <div id="reviewPane" class="tab-pane">
+          <div class="editor-toolbar">
+            <span class="muted">Review or refine the explanation below. Editing resets approval until re-approved.</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="resetDraftBtn">Reset to System Draft</button>
+          </div>
+
+          <textarea id="draftTextarea" rows="14" spellcheck="true"></textarea>
+
+          <div id="safetyAlerts" class="alert-box hidden"></div>
+
+          <div class="review-form">
+            <div class="form-row">
+              <label>
+                <span>Clinician Reviewer Name &amp; Credentials</span>
+                <input type="text" id="reviewerInput" placeholder="e.g., Dr. Maya Patel, MD" />
+              </label>
+              <label>
+                <span>Review Notes (optional)</span>
+                <input type="text" id="notesInput" placeholder="e.g., Verified values and plain language." />
+              </label>
+            </div>
+
+            <div class="action-row">
+              <button type="button" class="btn btn-primary" id="approveBtn">Approve for Patient Sharing</button>
+              <button type="button" class="btn btn-warning" id="changesBtn">Request Changes</button>
+            </div>
+            <div id="reviewFeedback" class="feedback-msg"></div>
+          </div>
+        </div>
+
+        <!-- Patient Share Pane -->
+        <div id="patientPane" class="tab-pane hidden">
+          <div id="lockedState" class="locked-box">
+            <div class="lock-icon">Locked</div>
+            <h3>Patient Sharing Locked</h3>
+            <p>
+              This reading-level explanation cannot be shared or exported until a clinician reviews
+              and approves it in the <strong>Clinician Review &amp; Edit</strong> tab.
+            </p>
+          </div>
+
+          <div id="unlockedState" class="hidden">
+            <div class="approved-banner" id="approvedBanner"></div>
+            <div class="patient-handout" id="patientHandout"></div>
+            <div class="share-actions">
+              <button type="button" class="btn btn-primary" id="copyHandoutBtn">Copy Approved Handout</button>
+              <button type="button" class="btn btn-secondary" id="downloadJsonBtn">Download Verified JSON</button>
+              <span id="copyConfirm" class="muted"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

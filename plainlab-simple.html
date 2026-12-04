@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlainLab Simple — Easy-to-Understand Lab Results</title>
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --border: #d8e1e8;
+      --text: #162330;
+      --muted: #556677;
+      --teal: #0f766e;
+      --ok-bg: #dcfce7;
+      --ok-fg: #166534;
+      --warn-bg: #fef3c7;
+      --warn-fg: #92400e;
+      --low-bg: #e0f2fe;
+      --low-fg: #075985;
+      --bad-bg: #fee2e2;
+      --bad-fg: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .banner {
+      background: #102a43;
+      color: #f0f4f8;
+      text-align: center;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+    }
+    main {
+      max-width: 920px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    h1 { margin: 0; color: var(--teal); font-size: 1.55rem; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.94rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .step-title { margin: 0 0 12px; font-size: 1.08rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    select, input[type="text"], textarea {
+      font-family: inherit;
+      font-size: 0.94rem;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      background: #fff;
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      flex: 1;
+      min-width: 220px;
+    }
+    .levels {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .level-btn {
+      padding: 10px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      background: #f9fbfc;
+      text-align: left;
+      cursor: pointer;
+    }
+    .level-btn.active { border-color: var(--teal); background: #effaf8; }
+    .level-btn strong { display: block; font-size: 0.94rem; }
+    .level-btn span { font-size: 0.8rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    .mono { font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .metric {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .metric small { display: block; font-size: 0.76rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .metric strong { font-size: 1rem; }
+    .ok { color: var(--ok-fg); }
+    .bad { color: var(--bad-fg); }
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .pill-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .pill-low { background: var(--low-bg); color: var(--low-fg); }
+    .pill-bad { background: var(--bad-bg); color: var(--bad-fg); }
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      line-height: 1.55;
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+    .alert {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bad-bg);
+      color: var(--bad-fg);
+      font-size: 0.86rem;
+      margin-bottom: 10px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+    button.btn {
+      padding: 9px 15px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: #f8fafc;
+      color: var(--text);
+    }
+    button.btn-primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+    button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .locked {
+      text-align: center;
+      padding: 24px;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: var(--muted);
+    }
+
+    /* Patient-Friendly Visual Result Cards */
+    .patient-summary-box {
+      background: #effaf8;
+      border: 1px solid #99f6e4;
+      border-radius: 10px;
+      padding: 14px;
+      margin: 12px 0;
+      font-size: 0.98rem;
+    }
+    .patient-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .p-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #fcfdfe;
+    }
+    .p-card-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .p-title { font-size: 1.04rem; font-weight: 700; }
+    .p-subname { font-size: 0.83rem; color: var(--muted); }
+    .p-numbers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin: 8px 0;
+      font-size: 0.95rem;
+    }
+    .p-meter {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr 1fr;
+      gap: 4px;
+      margin: 8px 0 10px;
+      font-size: 0.74rem;
+      text-align: center;
+      color: var(--muted);
+    }
+    .p-zone {
+      padding: 4px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      font-weight: 600;
+    }
+    .p-zone.active-low { background: var(--low-bg); color: var(--low-fg); border: 1px solid #38bdf8; }
+    .p-zone.active-ok { background: var(--ok-bg); color: var(--ok-fg); border: 1px solid #4ade80; }
+    .p-zone.active-high { background: var(--warn-bg); color: var(--warn-fg); border: 1px solid #fbbf24; }
+    .p-text { margin: 6px 0 0; font-size: 0.96rem; }
+    .questions-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .questions-box h3 { margin: 0 0 6px; font-size: 0.98rem; }
+    .questions-box ul { margin: 0; padding-left: 20px; font-size: 0.93rem; }
+    .handout-raw {
+      white-space: pre-wrap;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 0.92rem;
+    }
+    .hidden { display: none; }
+    @media (max-width: 700px) {
+      .levels, .metrics { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .banner, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    SYNTHETIC LAB REPORT DEMO • 100% Offline &amp; $0 Budget (Single HTML File — No Server or AI API Required)
+  </div>
+
+  <main>
+    <header class="no-print">
+      <h1>PlainLab Simple</h1>
+      <p class="subtitle">
+        Designed for patients: plain words, visual range guides, exact numbers kept unchanged, no diagnosis or treatment advice, and clinician approval before sharing.
+      </p>
+    </header>
+
+    <!-- Step 1 -->
+    <section class="card no-print">
+      <h2 class="step-title">1. Pick a Synthetic Lab Report &amp; Reading Level</h2>
+
+      <div class="controls">
+        <label class="field">
+          <span>Synthetic Report</span>
+          <select id="reportSelect"></select>
+        </label>
+      </div>
+
+      <div class="levels">
+        <button type="button" class="level-btn active" data-level="basic">
+          <strong>Level 1: Basic</strong>
+          <span>Grade 5 or below • Everyday words</span>
+        </button>
+        <button type="button" class="level-btn" data-level="intermediate">
+          <strong>Level 2: Intermediate</strong>
+          <span>Grades 6–8 • Plain language</span>
+        </button>
+        <button type="button" class="level-btn" data-level="standard">
+          <strong>Level 3: Standard</strong>
+          <span>Grades 9–12 • Detailed plain-clinical</span>
+        </button>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Test</th>
+            <th>Exact Value &amp; Unit</th>
+            <th>Reference Range</th>
+            <th>Flag</th>
+            <th>Kept Exact?</th>
+          </tr>
+        </thead>
+        <tbody id="labRows"></tbody>
+      </table>
+    </section>
+
+    <!-- Step 2 -->
+    <section class="card no-print">
+      <h2 class="step-title">2. Automatic Checks &amp; Clinician Review</h2>
+
+      <div class="metrics">
+        <div class="metric">
+          <small>Readability Grade Drop</small>
+          <strong id="metricGrade">--</strong>
+        </div>
+        <div class="metric">
+          <small>Exact Values Preserved</small>
+          <strong id="metricValues">--</strong>
+        </div>
+        <div class="metric">
+          <small>Safety Guardrail</small>
+          <strong id="metricSafety">--</strong>
+        </div>
+      </div>
+
+      <textarea id="draftBox" spellcheck="true"></textarea>
+      <div id="alertBox" class="alert hidden"></div>
+
+      <div class="row">
+        <label class="field">
+          <span>Clinician Name (required to unlock sharing)</span>
+          <input type="text" id="clinicianInput" placeholder="e.g., Dr. Maya Patel, MD" />
+        </label>
+        <button type="button" class="btn" id="resetBtn">Reset Draft</button>
+        <button type="button" class="btn btn-primary" id="approveBtn">Approve to Share</button>
+      </div>
+    </section>
+
+    <!-- Step 3 -->
+    <section class="card">
+      <h2 class="step-title">3. Patient-Friendly Results Handout</h2>
+
+      <div id="lockedView" class="locked">
+        <span class="pill pill-warn">Locked — Pending Clinician Approval</span>
+        <p>A clinician must review Step 2 and click <strong>Approve to Share</strong> before the patient handout is shown.</p>
+      </div>
+
+      <div id="unlockedView" class="hidden">
+        <span class="pill pill-ok" id="approvedTag">Approved</span>
+        <div class="patient-summary-box" id="patientOverview"></div>
+        <div class="patient-cards" id="patientCards"></div>
+
+        <details class="no-print">
+          <summary style="cursor:pointer; font-weight:600; font-size:0.88rem; color:#556677;">
+            View approved plain-text handout (for SMS / portal copy)
+          </summary>
+          <div class="handout-raw" id="handoutText"></div>
+        </details>
+
+        <div class="questions-box">
+          <h3>Helpful Questions to Ask Your Doctor</h3>
+          <ul id="doctorQuestions"></ul>
+        </div>
+
+        <div class="row no-print" style="margin-top:12px;">
+          <button type="button" class="btn btn-primary" id="copyBtn">Copy Patient Text</button>
+          <button type="button" class="btn" id="printBtn">Print / Save PDF</button>
+          <span id="copyStatus" class="subtitle"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const REPORTS = [
+      {
+        id: "SYN-MET-001",
+        title: "Blood Sugar, Cholesterol & Kidney Panel (Synthetic)",
+        clinician: "Dr. Maya Patel, MD",
+        date: "2026-11-18",
+        baseline:
+          "Comprehensive metabolic and cardiometabolic laboratory evaluation demonstrates elevated fasting plasma glucose concentration (118 mg/dL; reference 70 - 99 mg/dL) accompanied by mildly elevated glycated hemoglobin A1c (6.1 %; reference 4.0 - 5.6 %), indicative of altered glycemic homeostasis requiring longitudinal clinical correlation. Lipid fractionation reveals elevated low-density lipoprotein cholesterol (148 mg/dL; reference < 100 mg/dL) and triglycerides (172 mg/dL; reference < 150 mg/dL), with normal serum creatinine (0.92 mg/dL; reference 0.60 - 1.20 mg/dL).",
+        items: [
+          {
+            id: "glucose",
+            plainName: "Morning Blood Sugar",
+            name: "Fasting Blood Glucose",
+            value: "118",
+            unit: "mg/dL",
+            range: "70 - 99",
+            flag: "High",
+            basic: "Your body uses sugar for energy. This check shows how much sugar is in your blood when you have not eaten overnight.",
+            intermediate: "Fasting glucose measures the amount of sugar in your blood after an overnight fast. Your body uses glucose as its main fuel.",
+            standard: "Fasting plasma glucose quantifies circulating blood glucose following an overnight fast to assess baseline carbohydrate regulation."
+          },
+          {
+            id: "hba1c",
+            plainName: "3-Month Blood Sugar Average",
+            name: "Hemoglobin A1c",
+            value: "6.1",
+            unit: "%",
+            range: "4.0 - 5.6",
+            flag: "High",
+            basic: "While morning sugar shows one day, this check shows your average blood sugar over the last 2 to 3 months.",
+            intermediate: "Hemoglobin A1c tracks how much sugar has attached to your red blood cells over 2 to 3 months.",
+            standard: "Hemoglobin A1c reflects the percentage of glycated hemoglobin, indicating average glycemic exposure across roughly 8 to 12 weeks."
+          },
+          {
+            id: "ldl",
+            plainName: "LDL Blood Fat",
+            name: "LDL Cholesterol",
+            value: "148",
+            unit: "mg/dL",
+            range: "< 100",
+            flag: "High",
+            basic: "LDL is a type of fat in your blood. Extra LDL can stick inside blood tubes over time.",
+            intermediate: "LDL cholesterol is a blood fat that can slowly build up along blood vessel walls.",
+            standard: "Low-density lipoprotein cholesterol transports lipids in the bloodstream and is measured during routine cardiovascular risk profiling."
+          },
+          {
+            id: "tg",
+            plainName: "Blood Fats from Food",
+            name: "Triglycerides",
+            value: "172",
+            unit: "mg/dL",
+            range: "< 150",
+            flag: "High",
+            basic: "Triglycerides are fats in your blood that store extra energy from food and drinks.",
+            intermediate: "Triglycerides are blood fats your body uses to store extra energy between meals.",
+            standard: "Serum triglycerides represent circulating lipid esters used for energy storage and metabolic transport."
+          },
+          {
+            id: "cr",
+            plainName: "Kidney Cleaning Check",
+            name: "Serum Creatinine",
+            value: "0.92",
+            unit: "mg/dL",
+            range: "0.60 - 1.20",
+            flag: "Normal",
+            basic: "Your kidneys clean waste out of your blood. Creatinine is normal muscle waste that healthy kidneys remove.",
+            intermediate: "Creatinine is a natural muscle waste product that healthy kidneys filter out of your blood.",
+            standard: "Serum creatinine is a muscular metabolic byproduct cleared primarily via renal glomerular filtration."
+          }
+        ]
+      },
+      {
+        id: "SYN-CBC-002",
+        title: "Blood Count & Thyroid Panel (Synthetic)",
+        clinician: "Dr. Jordan Chen, MD",
+        date: "2026-11-22",
+        baseline:
+          "Hematologic evaluation demonstrates mild reduction in hemoglobin concentration (11.2 g/dL; reference 12.0 - 15.5 g/dL) with low serum ferritin (14 ng/mL; reference 15 - 150 ng/mL) and normal leukocyte count (6.4 10^3/uL; reference 4.0 - 11.0 10^3/uL). Endocrine screening shows elevated thyroid-stimulating hormone (5.4 mIU/L; reference 0.4 - 4.0 mIU/L) with normal free thyroxine (1.1 ng/dL; reference 0.8 - 1.8 ng/dL).",
+        items: [
+          {
+            id: "hgb",
+            plainName: "Oxygen Carrier in Red Blood Cells",
+            name: "Hemoglobin",
+            value: "11.2",
+            unit: "g/dL",
+            range: "12.0 - 15.5",
+            flag: "Low",
+            basic: "Hemoglobin is the part of your red blood cells that carries air from your lungs to the rest of your body.",
+            intermediate: "Hemoglobin is the iron-rich protein in red blood cells that carries oxygen through your body.",
+            standard: "Hemoglobin is the iron-containing metalloprotein within erythrocytes responsible for systemic oxygen transport."
+          },
+          {
+            id: "ferritin",
+            plainName: "Saved Iron Supply",
+            name: "Serum Ferritin",
+            value: "14",
+            unit: "ng/mL",
+            range: "15 - 150",
+            flag: "Low",
+            basic: "Your body needs iron to make red blood cells. This test checks how much iron your body has saved up.",
+            intermediate: "Ferritin is a protein that stores iron inside your body so it is ready when you need it.",
+            standard: "Serum ferritin reflects intracellular iron storage reserves available for cellular metabolism and red blood cell production."
+          },
+          {
+            id: "wbc",
+            plainName: "Germ-Fighting Blood Cells",
+            name: "White Blood Cells",
+            value: "6.4",
+            unit: "10^3/uL",
+            range: "4.0 - 11.0",
+            flag: "Normal",
+            basic: "These blood cells help your body fight off germs and stay well.",
+            intermediate: "White blood cells are immune cells that help protect your body from germs.",
+            standard: "The leukocyte count enumerates circulating white blood cells involved in immune defense."
+          },
+          {
+            id: "tsh",
+            plainName: "Thyroid Signal from Brain",
+            name: "Thyroid-Stimulating Hormone (TSH)",
+            value: "5.4",
+            unit: "mIU/L",
+            range: "0.4 - 4.0",
+            flag: "High",
+            basic: "Your thyroid is a small gland in your neck that sets your body speed. This test checks the signal telling it how fast to work.",
+            intermediate: "TSH is a messenger hormone from your brain that tells your thyroid gland how active to be.",
+            standard: "Thyroid-stimulating hormone is a pituitary glycoprotein that regulates thyroid hormone synthesis."
+          },
+          {
+            id: "ft4",
+            plainName: "Active Thyroid Hormone",
+            name: "Free T4",
+            value: "1.1",
+            unit: "ng/dL",
+            range: "0.8 - 1.8",
+            flag: "Normal",
+            basic: "This checks the hormone made by your thyroid gland that helps control your daily energy.",
+            intermediate: "Free T4 measures the active thyroid hormone in your blood that supports body energy.",
+            standard: "Free thyroxine measures the unbound circulating fraction of T4 available for cellular metabolic regulation."
+          }
+        ]
+      }
+    ];
+
+    const SAFETY_PATTERNS = [
+      {
+        label: "Diagnostic claim",
+        re: /\b(this means you have|you are diagnosed with|confirms that you have|you suffer from|you have (?:diabetes|prediabetes|anemia|hypothyroidism|hyperthyroidism|a disease|an illness)|you are (?:diabetic|anemic))\b/gi
+      },
+      {
+        label: "Treatment or medication advice",
+        re: /\b(you should take|start taking|stop taking|take \d+|increase your dose|decrease your dose|prescribe|treatment plan is|start medication|stop your medication)\b/gi
+      }
+    ];
+
+    const state = {
+      reportId: REPORTS[0].id,
+      level: "basic",
+      drafts: {}
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function currentReport() {
+      return REPORTS.find((r) => r.id === state.reportId);
+    }
+
+    function draftKey() {
+      return `${state.reportId}:${state.level}`;
+    }
+
+    function countSyllables(word) {
+      const clean = word.replace(/[^a-zA-Z]/g, "").toLowerCase();
+      if (!clean || clean.length <= 3) return 1;
+      const trimmed = clean.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").replace(/^y/, "");
+      const groups = trimmed.match(/[aeiouy]+/g);
+      return Math.max(1, groups ? groups.length : 1);
+    }
+
+    function fleschKincaidGrade(text) {
+      const safe = text.replace(/(\d)\.(\d)/g, "$1__DOT__$2").trim();
+      const sentences = safe.split(/[.!?]+(?:\s+|$)/).filter((s) => /[A-Za-z0-9]/.test(s));
+      const words = text.match(/[A-Za-z0-9]+(?:[./'-][A-Za-z0-9]+)*/g) || [];
+      const sCount = Math.max(1, sentences.length);
+      const wCount = Math.max(1, words.length);
+      const syllables = words.reduce((sum, w) => sum + countSyllables(w), 0);
+      const grade = 0.39 * (wCount / sCount) + 11.8 * (syllables / wCount) - 15.59;
+      return Math.max(0, Math.round(grade * 10) / 10);
+    }
+
+    function plainStatus(flag, level) {
+      if (level === "basic") {
+        if (flag === "High") return "above the usual range";
+        if (flag === "Low") return "below the usual range";
+        return "in the usual range";
+      }
+      if (level === "intermediate") {
+        if (flag === "High") return "above the reference range";
+        if (flag === "Low") return "below the reference range";
+        return "within the reference range";
+      }
+      if (flag === "High") return "elevated above the standard reference interval";
+      if (flag === "Low") return "below the standard reference interval";
+      return "within the expected reference interval";
+    }
+
+    function generateDraft(report, level) {
+      const outOfRange = report.items.filter((i) => i.flag !== "Normal").length;
+      const inRange = report.items.length - outOfRange;
+      const lines = [];
+
+      if (level === "basic") {
+        lines.push(`Your Lab Results (${report.date}).`);
+        lines.push(`You had ${report.items.length} checks. ${inRange} are in the usual range and ${outOfRange} are outside it.`);
+      } else if (level === "intermediate") {
+        lines.push(`Patient Lab Guide: ${report.title} (${report.date}).`);
+        lines.push(`Out of ${report.items.length} tests, ${inRange} are within the reference range and ${outOfRange} are outside it.`);
+      } else {
+        lines.push(`Laboratory Explanation: ${report.title} (${report.date}).`);
+        lines.push(`This panel includes ${report.items.length} biomarkers (${inRange} within reference intervals, ${outOfRange} outside reference intervals).`);
+      }
+
+      lines.push("");
+      for (const item of report.items) {
+        const exact = `${item.value} ${item.unit}`;
+        const cmp = plainStatus(item.flag, level);
+        if (level === "basic") {
+          lines.push(`${item.plainName} (${item.name}): Your number is ${exact}. The usual range is ${item.range} ${item.unit}. This is ${cmp}. ${item[level]}`);
+        } else if (level === "intermediate") {
+          lines.push(`${item.name}: Your result is ${exact} (reference range: ${item.range} ${item.unit}), which is ${cmp}. ${item[level]}`);
+        } else {
+          lines.push(`${item.name}: Measured value is ${exact} (reference interval: ${item.range} ${item.unit}), which is ${cmp}. ${item[level]}`);
+        }
+      }
+
+      lines.push("");
+      if (level === "basic") {
+        lines.push(`Important: These notes explain what each test checks. They do not name an illness or suggest medicine. Talk with ${report.clinician} about what your numbers mean for you.`);
+      } else {
+        lines.push(`Important: This explanation is educational only. It does not provide a diagnosis or treatment advice. Review your results with ${report.clinician}.`);
+      }
+
+      return lines.join("\n");
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function auditDraft(report, text) {
+      const itemStatus = report.items.map((item) => {
+        const valUnitRe = new RegExp(`(^|[^0-9A-Za-z.])${escapeRegExp(item.value)}\\s+${escapeRegExp(item.unit)}([^0-9A-Za-z]|$)`);
+        const ok = valUnitRe.test(text) && text.includes(item.range);
+        return { item, ok };
+      });
+      const preservedCount = itemStatus.filter((x) => x.ok).length;
+      const violations = [];
+      for (const rule of SAFETY_PATTERNS) {
+        const matches = text.match(rule.re) || [];
+        for (const m of matches) violations.push(`${rule.label}: "${m}"`);
+      }
+      return {
+        itemStatus,
+        preservedCount,
+        totalCount: report.items.length,
+        allPreserved: preservedCount === report.items.length,
+        violations,
+        safe: violations.length === 0
+      };
+    }
+
+    function getDraftRecord() {
+      const key = draftKey();
+      const report = currentReport();
+      if (!state.drafts[key]) {
+        state.drafts[key] = {
+          text: generateDraft(report, state.level),
+          approved: false,
+          reviewer: report.clinician
+        };
+      }
+      return state.drafts[key];
+    }
+
+    function renderPatientCards(report, record) {
+      const outCount = report.items.filter((i) => i.flag !== "Normal").length;
+      const inCount = report.items.length - outCount;
+      $("patientOverview").innerHTML =
+        `<strong>Summary for You (${report.date}):</strong> Out of <strong>${report.items.length}</strong> lab checks, ` +
+        `<strong>${inCount}</strong> are inside the usual range and <strong>${outCount}</strong> are outside the usual range. ` +
+        `These notes explain what each check looks at — they do not give a diagnosis or suggest medicine.`;
+
+      $("patientCards").innerHTML = report.items
+        .map((item) => {
+          const pillClass = item.flag === "Normal" ? "pill-ok" : item.flag === "Low" ? "pill-low" : "pill-warn";
+          const statusWords =
+            item.flag === "High" ? "Above usual range" : item.flag === "Low" ? "Below usual range" : "In usual range";
+          return `
+            <div class="p-card">
+              <div class="p-card-top">
+                <div>
+                  <div class="p-title">${item.plainName}</div>
+                  <div class="p-subname">Lab test name: ${item.name}</div>
+                </div>
+                <span class="pill ${pillClass}">${statusWords}</span>
+              </div>
+              <div class="p-numbers">
+                <div>Your Number: <span class="mono">${item.value} ${item.unit}</span></div>
+                <div>Usual Range: <span class="mono">${item.range} ${item.unit}</span></div>
+              </div>
+              <div class="p-meter">
+                <div class="p-zone ${item.flag === "Low" ? "active-low" : ""}">Lower</div>
+                <div class="p-zone ${item.flag === "Normal" ? "active-ok" : ""}">Usual Range</div>
+                <div class="p-zone ${item.flag === "High" ? "active-high" : ""}">Higher</div>
+              </div>
+              <p class="p-text">${item[state.level]}</p>
+            </div>
+          `;
+        })
+        .join("");
+
+      const flagged = report.items.filter((i) => i.flag !== "Normal");
+      const questions = [];
+      if (flagged.length > 0) {
+        questions.push(`What does my ${flagged[0].plainName.toLowerCase()} result (${flagged[0].value} ${flagged[0].unit}) mean for my health?`);
+      }
+      questions.push("Do I need to repeat any of these lab checks later?");
+      questions.push("Are there any everyday habits or next steps we should talk about at my visit?");
+      $("doctorQuestions").innerHTML = questions.map((q) => `<li>${q}</li>`).join("");
+      $("handoutText").textContent = record.text;
+    }
+
+    function render(syncBox = true) {
+      const report = currentReport();
+      const record = getDraftRecord();
+      const audit = auditDraft(report, record.text);
+
+      const baseGrade = fleschKincaidGrade(report.baseline);
+      const newGrade = fleschKincaidGrade(record.text);
+      const drop = Math.round((baseGrade - newGrade) * 10) / 10;
+
+      document.querySelectorAll(".level-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.level === state.level);
+      });
+
+      $("labRows").innerHTML = audit.itemStatus
+        .map(({ item, ok }) => {
+          const flagPill = item.flag === "Normal" ? "pill-ok" : item.flag === "Low" ? "pill-low" : "pill-warn";
+          const okPill = ok ? `<span class="pill pill-ok">Exact</span>` : `<span class="pill pill-bad">Missing</span>`;
+          return `
+            <tr>
+              <td><strong>${item.plainName}</strong><br><span style="color:#556677;font-size:0.8rem">${item.name}</span></td>
+              <td class="mono">${item.value} ${item.unit}</td>
+              <td class="mono">${item.range} ${item.unit}</td>
+              <td><span class="pill ${flagPill}">${item.flag}</span></td>
+              <td>${okPill}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      $("metricGrade").textContent = `Grade ${baseGrade} -> ${newGrade} (-${drop})`;
+      $("metricGrade").className = drop > 0 ? "ok" : "";
+      $("metricValues").textContent = `${audit.preservedCount} / ${audit.totalCount} (${Math.round((audit.preservedCount / audit.totalCount) * 100)}%)`;
+      $("metricValues").className = audit.allPreserved ? "ok" : "bad";
+      $("metricSafety").textContent = audit.safe ? "Passed" : `${audit.violations.length} Issue(s)`;
+      $("metricSafety").className = audit.safe ? "ok" : "bad";
+
+      if (syncBox) {
+        $("draftBox").value = record.text;
+        $("clinicianInput").value = record.reviewer;
+      }
+
+      const issues = [];
+      if (!audit.allPreserved) issues.push("One or more exact lab values, units, or reference ranges are missing.");
+      for (const v of audit.violations) issues.push(v);
+
+      if (issues.length) {
+        $("alertBox").classList.remove("hidden");
+        $("alertBox").innerHTML = issues.map((x) => `• ${x}`).join("<br>");
+      } else {
+        $("alertBox").classList.add("hidden");
+      }
+
+      $("approveBtn").disabled = !(audit.allPreserved && audit.safe && $("clinicianInput").value.trim().length > 0);
+
+      if (record.approved && audit.allPreserved && audit.safe) {
+        $("lockedView").classList.add("hidden");
+        $("unlockedView").classList.remove("hidden");
+        $("approvedTag").textContent = `Reviewed & Approved by ${record.reviewer}`;
+        renderPatientCards(report, record);
+      } else {
+        $("lockedView").classList.remove("hidden");
+        $("unlockedView").classList.add("hidden");
+      }
+    }
+
+    REPORTS.forEach((r) => {
+      const opt = document.createElement("option");
+      opt.value = r.id;
+      opt.textContent = `${r.id} — ${r.title}`;
+      $("reportSelect").appendChild(opt);
+    });
+
+    $("reportSelect").addEventListener("change", (e) => {
+      state.reportId = e.target.value;
+      render(true);
+    });
+
+    document.querySelectorAll(".level-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.level = btn.dataset.level;
+        render(true);
+      });
+    });
+
+    $("draftBox").addEventListener("input", () => {
+      const record = getDraftRecord();
+      record.text = $("draftBox").value;
+      record.approved = false;
+      render(false);
+    });
+
+    $("clinicianInput").addEventListener("input", () => {
+      const record = getDraftRecord();
+      record.reviewer = $("clinicianInput").value;
+      render(false);
+    });
+
+    $("resetBtn").addEventListener("click", () => {
+      const report = currentReport();
+      state.drafts[draftKey()] = {
+        text: generateDraft(report, state.level),
+        approved: false,
+        reviewer: report.clinician
+      };
+      render(true);
+    });
+
+    $("approveBtn").addEventListener("click", () => {
+      const record = getDraftRecord();
+      record.reviewer = $("clinicianInput").value.trim();
+      record.approved = true;
+      render(false);
+    });
+
+    $("copyBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(getDraftRecord().text);
+      $("copyStatus").textContent = "Copied!";
+      setTimeout(() => ($("copyStatus").textContent = ""), 2000);
+    });
+
+    $("printBtn").addEventListener("click", () => window.print());
+
+    render(true);
+  </script>
+</body>
+</html>
